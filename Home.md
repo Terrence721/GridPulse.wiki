@@ -2,7 +2,7 @@ A self-contained, event-driven platform simulating a utility company's meter-rea
 
 This wiki is a set of short pointers, not a duplicate of the real documentation — each page states one thing worth knowing and links to the authoritative source rather than repeating it. For the full picture, start with [`README.md`](https://github.com/Terrence721/GridPulse#readme) and [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) in the main repo.
 
-**Status: just started.** Repo scaffolding is in place — README, MIT license, `.gitignore`, the full design document (converted from the original PDF to HTML), CodeQL, GitHub Pages, and this wiki — but no service code exists yet. Phase 1 (a direct-REST core loop: Meter Simulator → Usage Aggregation → Billing, single Postgres database) is next. See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
+**Status: Phase 1 in progress.** Repo scaffolding, tooling, and the .NET Aspire orchestration backbone (`AppHost` + `ServiceDefaults`) are in place — but the actual domain services (Meter Simulator, Usage Aggregation, Billing) haven't been written yet. See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
 
 ## Foundation
 
@@ -16,5 +16,6 @@ Not built yet — service pages will show up here one at a time as each one land
 
 ## Elsewhere
 
+- [Portfolio page](https://terrence721.github.io/GridPulse/portfolio.html) — the 60-second version
 - [Portfolio hub](https://terrence721.github.io/) — this project's card
 - [GitHub repo](https://github.com/Terrence721/GridPulse)
