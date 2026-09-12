@@ -2,7 +2,7 @@ A self-contained, event-driven platform simulating a utility company's meter-rea
 
 This wiki is a set of short pointers, not a duplicate of the real documentation — each page states one thing worth knowing and links to the authoritative source rather than repeating it. For the full picture, start with [`README.md`](https://github.com/Terrence721/GridPulse#readme) and [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) in the main repo.
 
-**Status: Phase 1 in progress.** Repo scaffolding, tooling, and the .NET Aspire orchestration backbone (`AppHost` + `ServiceDefaults`) are in place — but the actual domain services (Meter Simulator, Usage Aggregation, Billing) haven't been written yet. See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
+**Status: Phase 1 in progress.** Repo scaffolding, tooling, and the .NET Aspire orchestration backbone (`AppHost` + `ServiceDefaults`) are in place. Meter Simulator's scaffold builds clean and references `ServiceDefaults`, but has no domain logic yet and isn't wired into `AppHost`. Usage Aggregation and Billing haven't been started. See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
 
 ## Foundation
 
