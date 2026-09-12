@@ -6,6 +6,7 @@ A REST API receiving meter readings, deduplicating them by `ReadingId`, and roll
 - `ProcessedReading` — one row per reading ever accepted, keyed by `ReadingId`; its existence *is* the idempotency check
 - `HourlyUsage` — the rollup record, one row per `(MeterId, PeriodStart)` hour, enforced unique at the database level
 - `ReadingProcessor` — composes the two above: checks for a duplicate first, then upserts the hour bucket
+- `HourlyUsageResponse` — the read-side DTO returned by `GET /usage/{meterId}`, which Billing calls to fetch a meter's rollups for a billing period
 
 ## A deliberate deviation from the design doc
 
@@ -15,8 +16,12 @@ A REST API receiving meter readings, deduplicating them by `ReadingId`, and roll
 
 Generating a migration requires EF's design-time tooling to construct the `DbContext`, but there's no running `AppHost` at that point to supply the real Aspire-resolved connection string. `UsageAggregationDbContextFactory` supplies a placeholder one instead — never used to actually connect, only so the tooling knows to generate Postgres-flavored SQL. The real app always uses Aspire's injected connection string at runtime.
 
-Full reasoning in [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md#phase-1--usage-aggregation-in-progress).
+Full reasoning in [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md).
 
-## Status
+## Verified live, not just built
 
-Scaffold, `AppHost`/Postgres wiring, domain model, migrations, and the core idempotency+rollup logic are built and compile clean. **Not yet done:** live verification (real HTTP requests against a real running Postgres), and Meter Simulator doesn't call this endpoint yet — it still just logs.
+Confirmed against a real running Postgres: idempotency (a resent `ReadingId` is a no-op, not reprocessed) and hourly rollup (two readings for the same meter/hour sum into one row with the correct total). Now receiving real traffic from Meter Simulator — 1,876 readings processed and persisted in one live run — and serving real reads to Billing via `GET /usage/{meterId}`.
+
+## Tested
+
+4 xUnit tests cover `ReadingProcessor` against EF Core's InMemory provider: new reading persists, duplicate `ReadingId` is a no-op, same-hour readings sum correctly, different-hour readings stay separate.

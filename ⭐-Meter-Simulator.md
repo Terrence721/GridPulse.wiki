@@ -1,22 +1,29 @@
-A .NET Worker Service generating synthetic meter readings for a configurable city block — 28 meters (both sides of a street) by default, one reading per meter every 5 seconds, logged for now (the HTTP publish to Usage Aggregation lands once that service exists — [#7](https://github.com/Terrence721/GridPulse/issues/7)).
+A .NET Worker Service generating synthetic meter readings for a configurable city block — 28 meters (both sides of a street) by default — and publishing each one to Usage Aggregation over real HTTP, one reading per meter every 5 seconds.
 
 ## Composition
 
-Four small, single-responsibility pieces, composed rather than inherited:
+Five small, single-responsibility pieces, composed rather than inherited:
 
 - `MeterReading` — an immutable record matching the design doc's event contract (`meterId`, `timestamp`, `kwh`, `readingId`)
 - `MeterReadingGenerator` — produces one synthetic reading per call
 - `MeterSimulatorOptions` + `CityBlockMeterIdFactory` — config in, meter-ID list out (see below)
-- `Worker` — a `BackgroundService` that composes the three above on a timer
+- `CensusAddressValidator` — confirms the configured address is real against the live U.S. Census Geocoding API before the app is allowed to start
+- `Worker` — a `BackgroundService` that composes the above on a timer, POSTing each reading to Usage Aggregation via `IHttpClientFactory` and Aspire service discovery
 
 ## Configuration: no hardcoded site data, anywhere
 
-`StreetName`, `StartingAddress`, and `BuildingsPerSide` are `[Required]`/`[Range]`-validated with **no default values** — the app refuses to start with a clean error (not a stack trace) if they're missing. `CityBlockMeterIdFactory` computes the actual meter-ID list (even side + odd side) from those three numbers at startup, rather than a literal list living in source.
+`StreetName`, `StartingAddress`, `BuildingsPerSide`, `City`, and `ZipCode` are `[Required]`/`[Range]`-validated with **no default values** — the app refuses to start with a clean error (not a stack trace) if any are missing. `CityBlockMeterIdFactory` computes the actual meter-ID list (even side + odd side) from those numbers at startup, rather than a literal list living in source.
 
-`AppHost` supplies them via Aspire's `builder.AddParameter(...)` (itself with no default), which resolves from `dotnet user-secrets` — never a file that gets committed. A real field deployment wouldn't go through `AppHost` at all; it'd set the same config as real OS/container environment variables, which is exactly what `AppHost`'s parameters stand in for locally.
+On top of that, `CensusAddressValidator` calls the real U.S. Census Bureau Geocoding API at startup to confirm the composed address (`"{StartingAddress} {StreetName}, {City}, MI {ZipCode}"`) actually exists — a fictitious or mismatched street/city/zip refuses to start the app, not just a missing one.
 
-Full reasoning — including two real self-corrections caught along the way (a stack-trace-noise bug in the validation ordering, and an `AppHost` fix that initially just relocated hardcoded values instead of removing them) — is in [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md#phase-1--meter-simulator-done-blocked-on-usage-aggregation-for-the-http-publish) and [`docs/architecture.md`](https://github.com/Terrence721/GridPulse/blob/main/docs/architecture.md).
+`AppHost` supplies all five via Aspire's `builder.AddParameter(...)` (itself with no default), which resolves from `dotnet user-secrets` — never a file that gets committed. A real field deployment wouldn't go through `AppHost` at all; it'd set the same config as real OS/container environment variables.
+
+Full reasoning — including several real self-corrections and bugs caught along the way — is in [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md).
 
 ## Verified live, not just built
 
-Ran the full `AppHost` and confirmed via the DCP-captured process output: exactly 28 unique meters, each with a unique `ReadingId` and randomized kWh, ticking every 5 seconds for 2+ minutes with zero crashes. Also verified the negative case — zero config produces exactly 3 clean validation messages, no stack trace.
+Ran the full `AppHost` and confirmed via captured process output: 1,876 of 1,876 readings delivered successfully to Usage Aggregation via real HTTP in one run, each with a unique `ReadingId`. A real bug was caught this way — `AppHost.cs` initially missed `.WithReference(usageAggregation)`, so every send failed with a DNS resolution error until fixed.
+
+## Tested
+
+17 xUnit tests cover `CityBlockMeterIdFactory`, `MeterReadingGenerator`, `MeterSimulatorOptions` fail-fast validation, and `CensusAddressValidator` (mocked match/no-match/error responses, no real network calls in tests).
