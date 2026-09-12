@@ -2,7 +2,7 @@ A self-contained, event-driven platform simulating a utility company's meter-rea
 
 This wiki is a set of short pointers, not a duplicate of the real documentation — each page states one thing worth knowing and links to the authoritative source rather than repeating it. For the full picture, start with [`README.md`](https://github.com/Terrence721/GridPulse#readme) and [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) in the main repo.
 
-**Status: Phase 1 in progress.** Repo scaffolding, tooling, and the .NET Aspire orchestration backbone (`AppHost` + `ServiceDefaults`) are in place. Meter Simulator is done and verified live, blocked only on Usage Aggregation existing for its HTTP publish — see the [Meter Simulator](./⭐-Meter-Simulator) page. Usage Aggregation and Billing haven't been started. See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
+**Status: Phase 1 in progress.** Meter Simulator is done and verified live. Usage Aggregation's core logic is built (scaffold, EF Core migrations, idempotency + hourly rollup) but not yet verified live — see [Meter Simulator](./⭐-Meter-Simulator) and [Usage Aggregation](./⭐-Usage-Aggregation). Billing hasn't been started. See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
 
 ## Foundation
 
@@ -13,8 +13,9 @@ This wiki is a set of short pointers, not a duplicate of the real documentation 
 ## Services
 
 - [Meter Simulator](./⭐-Meter-Simulator) — done, blocked on Usage Aggregation for the HTTP publish
+- [Usage Aggregation](./⭐-Usage-Aggregation) — core logic built, live verification pending
 
-Usage Aggregation and Billing pages will show up here as each one lands.
+Billing's page will show up here once it lands.
 
 ## Elsewhere
 
