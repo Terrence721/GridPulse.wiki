@@ -27,9 +27,9 @@ Unlike Meter Simulator's deployment-specific config (street/city/zip, which must
 
 Billing never reached into Usage Aggregation's Postgres tables directly, even when they shared one physical database in Phase 1 — first via a REST call to Usage Aggregation's read endpoint, now by consuming the `usage.aggregated` event it publishes. Same boundary, real transport underneath it now.
 
-## Verification status
+## Verified live, not just built
 
-Unit-level: verified. Live end-to-end: Billing's Kafka wiring just landed and hasn't yet been run against the full three-service pipeline the way Meter Simulator → Usage Aggregation already has — that's the next open item, tracked in [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md).
+Ran the full three-service `AppHost` and confirmed via `psql`: 91 real `Invoice` rows landing in Postgres from real Kafka traffic, correct rate-plan math (`AmountDue = TotalKwh × rate`), correct `DueDate` (`GeneratedAt` + `PaymentTermsDays`), and the upsert confirmed working — one meter's current-hour invoice updating in place rather than duplicating. A real bug was caught getting there: the first live run crashed Billing at startup because the EF migration adding the new unique index failed against pre-existing duplicate rows from earlier Phase 1 smoke tests; fixed by having the migration dedupe before creating the index, so it's safe against any environment with old data, not just this one — [issue #19](https://github.com/Terrence721/GridPulse/issues/19).
 
 ## Tested
 
