@@ -1,14 +1,18 @@
-A .NET Worker Service generating synthetic meter readings for a configurable city block — 28 meters (both sides of a street) by default — and publishing each one to Kafka's `meter.readings.raw` topic as an Avro-encoded event, one reading per meter every 5 seconds.
+A .NET Worker Service replaying a real household power-consumption dataset across a configurable city block — 28 meters (both sides of a street) by default — and publishing each reading to Kafka's `meter.readings.raw` topic as an Avro-encoded event, stamped with its resolved `accountId`, one reading per meter every 5 seconds.
 
 ## Composition
 
-Five small, single-responsibility pieces, composed rather than inherited:
-
 - `MeterReading` — an immutable record matching the design doc's event contract (`meterId`, `timestamp`, `kwh`, `readingId`)
-- `MeterReadingGenerator` — produces one synthetic reading per call
+- `HouseholdPowerDataset` — loads the embedded real UCI dataset excerpt once at startup
+- `MeterReadingGenerator` — replays the real dataset, one independent cursor per meter (seeded by a hash of `meterId` so all 28 meters show different real values from the same real month rather than 28 identical echoes), converting real kilowatts to a real per-tick kWh amount
 - `MeterSimulatorOptions` + `CityBlockMeterIdFactory` — config in, meter-ID list out (see below)
 - `CensusAddressValidator` — confirms the configured address is real against the live U.S. Census Geocoding API before the app is allowed to start
-- `Worker` — a `BackgroundService` that composes the above on a timer, publishing each reading (keyed by `MeterId`, preserving per-meter partition ordering) via `IProducer<string, MeterReadingRaw>` and a real Confluent Schema Registry
+- `AccountResolver` / `AccountLookupCache` — resolves each configured meter's `accountId` from Account/Customer Service once at startup (fail-fast if any meter isn't registered), same pattern as the Census check
+- `Worker` — a `BackgroundService` that composes the above on a timer, publishing each reading (keyed by `MeterId`, preserving per-meter partition ordering, stamped with its `accountId`) via `IProducer<string, MeterReadingRaw>` and a real Confluent Schema Registry
+
+## Real data, not a random number generator
+
+Readings were purely synthetic since Phase 1 (a random 0-5 kWh per tick). Replaced with a replay of a real, published dataset — [UCI's *Individual Household Electric Power Consumption*](https://archive.ics.uci.edu/dataset/235/individual+household+electric+power+consumption) — real minute-level power measurements from one real household. A monthly GitHub Actions job (`refresh-power-dataset.yml`) cycles the checked-in excerpt through the real archive's full December 2006–November 2010 span over time, since the full ~127MB archive exceeds GitHub's 100MB file limit. Full reasoning, including the kW→kWh conversion and per-meter cursor design, is in [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md).
 
 ## Configuration: no hardcoded site data, anywhere
 
@@ -26,8 +30,8 @@ Meter Simulator no longer has any reference to Usage Aggregation at all — not 
 
 ## Verified live, not just built
 
-Ran the full `AppHost` and confirmed via captured process output: 924 of 924 readings published successfully to Kafka in one run, each with a unique `ReadingId`. A real startup-race bug was caught this way — the schema registry container reached "Running" before its HTTP server was actually ready to accept requests, causing early sends to fail; fixed with a proper HTTP health check on that resource so `WaitFor` genuinely waits for readiness.
+Ran the full `AppHost` and confirmed via captured process output: 924 of 924 readings published successfully to Kafka in one run, each with a unique `ReadingId`. A real startup-race bug was caught this way — the schema registry container reached "Running" before its HTTP server was actually ready to accept requests, causing early sends to fail; fixed with a proper HTTP health check on that resource so `WaitFor` genuinely waits for readiness. Re-verified after switching to the real dataset: genuinely different, gradually-changing real values landing per meter (not random jumps), confirmed directly in Postgres. Re-verified again after Phase 3's `accountId` resolution: every reading's `accountId` a real seeded account GUID, confirmed via a real fresh Kafka consumer.
 
 ## Tested
 
-17 xUnit tests cover `CityBlockMeterIdFactory`, `MeterReadingGenerator`, `MeterSimulatorOptions` fail-fast validation, and `CensusAddressValidator` (mocked match/no-match/error responses, no real network calls in tests).
+18 xUnit tests cover `CityBlockMeterIdFactory`, `MeterReadingGenerator` (including a deterministic test asserting the exact kW→kWh conversion against a known real dataset value), `MeterSimulatorOptions` fail-fast validation, and `CensusAddressValidator` (mocked match/no-match/error responses, no real network calls in tests).
