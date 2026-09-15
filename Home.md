@@ -9,6 +9,7 @@ This wiki is a set of short pointers, not a duplicate of the real documentation 
 - [Design Document](https://github.com/Terrence721/GridPulse/blob/main/docs/gridpulse-design-doc.html) — architecture rationale, service breakdown, Kafka event contracts, cross-cutting concerns (resiliency, idempotency, tracing, security, testing), CI/CD pipeline plan, and interview talking points
 - [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) — the source of truth for what's done and what's left, phase by phase
 - [Project board](https://github.com/users/Terrence721/projects/9) — Backlog/Planned/In Progress/Verification & QA/Done, synced with `todo.md`
+- [Aspire Orchestration](./⭐-Aspire-Orchestration) — how `AppHost.cs` boots and wires together all 10 resources across the five-service pipeline
 
 ## Services
 
