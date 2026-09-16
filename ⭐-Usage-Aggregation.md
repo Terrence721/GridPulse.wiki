@@ -9,14 +9,19 @@ A Kafka consumer/producer receiving meter readings, deduplicating them by `Readi
 - `ReadingProcessor` — composes the above: checks for a duplicate first, upserts the hour bucket, then publishes the updated total via `IUsageAggregatedPublisher`
 - `MeterReadingConsumer` — a `BackgroundService` subscribed to `meter.readings.raw`, feeding each message to `ReadingProcessor` in its own DI scope
 - `IUsageAggregatedPublisher` / `UsageAggregatedPublisher` — a small project-owned abstraction wrapping the real Kafka producer, so tests don't need to fake Confluent.Kafka's much larger `IProducer<TKey,TValue>` interface
+- `Espi/EspiConstants.cs` / `Espi/EspiFeedBuilder.cs` — real NAESB ESPI enum codes and pure, static Atom/XML-building functions backing the Green Button data export (see below)
 
 ## A Phase 1 deviation, resolved in Phase 3
 
 `HourlyUsage` used to be keyed by `MeterId`, not `accountId` as the design doc's `usage.aggregated` schema always specified — there was no Account/Customer Service yet to map a meter to an account. Phase 3 built that service and re-keyed `HourlyUsage` to `AccountId` for real: two meters on the same account now roll into one hourly total, matching the design doc exactly. Old `MeterId`-keyed rows had no valid `AccountId` to migrate to (they predate accounts existing at all), so the migration deletes them rather than carrying forward data that would be wrong under the new column's meaning — an expected one-time clean transition, not silent data loss.
 
-## REST is gone — `usage.aggregated` republishes continuously
+## The original REST API is gone — `usage.aggregated` republishes continuously
 
-`POST /readings` and `GET /usage/{meterId}` have both been removed entirely (`/health` stays). Every time `ReadingProcessor` updates an `HourlyUsage` bucket, it immediately publishes the new running total as a `usage.aggregated` event — a continuously-updated aggregate stream, similar to a Kafka Streams KTable changelog, rather than a one-time snapshot returned on request.
+`POST /readings` and `GET /usage/{meterId}` have both been removed entirely. Every time `ReadingProcessor` updates an `HourlyUsage` bucket, it immediately publishes the new running total as a `usage.aggregated` event — a continuously-updated aggregate stream, similar to a Kafka Streams KTable changelog, rather than a one-time snapshot returned on request. HTTP came back later for a different reason — see the ESPI export below — so this service isn't Kafka-only anymore, just no longer REST-driven for its original read/write purpose.
+
+## Green Button / NAESB ESPI data export
+
+Five real HTTP `GET` endpoints under `/espi/1_1/resource/UsagePoint/...` implement the real NAESB ESPI data model (`UsagePoint`, `MeterReading`, `ReadingType`, `IntervalBlock`/`IntervalReading`) as Atom XML feeds — the actual US DOE-backed Green Button standard for customer energy-usage export, correct against the real XSD's element order and enum codes, not a simplified stand-in. The OAuth2 third-party-authorization half of the real spec is deliberately not implemented (this repo has no auth system anywhere), documented as an explicit scope decision with its real consequence — see [`docs/architecture.md`](https://github.com/Terrence721/GridPulse/blob/main/docs/architecture.md). A real, live-verification-caught bug along the way: an orphaned, long-forgotten `MeterSimulator` process had left 19,888 rows with an empty `AccountId` in the live database, surfaced by the new `UsagePoint` collection endpoint — traced, fixed, and documented in [issue #26](https://github.com/Terrence721/GridPulse/issues/26).
 
 ## EF Core migrations against a service `AppHost` doesn't run standalone
 
@@ -26,8 +31,8 @@ Full reasoning in [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main
 
 ## Verified live, not just built
 
-Confirmed against a real running Postgres: idempotency (a resent `ReadingId` is a no-op, not reprocessed) and hourly rollup (two readings for the same meter/hour sum into one row with the correct total). Receives 100% of its traffic from Meter Simulator through real Kafka — 1,231 real `INSERT INTO "ProcessedReadings"` statements confirmed in one live run, 0 errors. Re-verified after the `AccountId` re-keying as part of Phase 3's full pipeline check: real `AccountId` values flowing correctly from `meter.readings.raw` through to `usage.aggregated`.
+Confirmed against a real running Postgres: idempotency (a resent `ReadingId` is a no-op, not reprocessed) and hourly rollup (two readings for the same meter/hour sum into one row with the correct total). Receives 100% of its traffic from Meter Simulator through real Kafka — 1,231 real `INSERT INTO "ProcessedReadings"` statements confirmed in one live run, 0 errors. Re-verified after the `AccountId` re-keying as part of Phase 3's full pipeline check: real `AccountId` values flowing correctly from `meter.readings.raw` through to `usage.aggregated`. The ESPI endpoints were verified against a real account with real hourly rows — every `IntervalReading` value cross-checked exactly against `TotalKwh × 1000` in Postgres, 404 confirmed for an unknown account, and `published-min`/`published-max` filtering confirmed exact.
 
 ## Tested
 
-5 xUnit tests cover `ReadingProcessor` against EF Core's InMemory provider (idempotency and rollup logic unchanged by the move to Kafka, or by the `AccountId` re-keying) and a hand-rolled fake `IUsageAggregatedPublisher` — no mocking library needed. Includes a dedicated test proving two different meters on the same account roll into one account-level hourly total.
+13 xUnit tests: 6 cover `ReadingProcessor` against EF Core's InMemory provider (idempotency and rollup logic unchanged by the move to Kafka, or by the `AccountId` re-keying) and a hand-rolled fake `IUsageAggregatedPublisher` — no mocking library needed, including a dedicated test proving two different meters on the same account roll into one account-level hourly total. The other 7 cover `EspiFeedBuilder`'s pure XML-building functions directly, including exact-value assertions for every `ReadingType` field, a hand-computed-and-independently-verified Unix-timestamp case, and a floating-point-noise rounding case.

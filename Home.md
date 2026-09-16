@@ -2,7 +2,7 @@ A self-contained, event-driven platform simulating a utility company's meter-rea
 
 This wiki is a set of short pointers, not a duplicate of the real documentation — each page states one thing worth knowing and links to the authoritative source rather than repeating it. For the full picture, start with [`README.md`](https://github.com/Terrence721/GridPulse#readme) and [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) in the main repo.
 
-**Status: Phases 1, 2, and 3 all complete.** Phase 1's core loop (Meter Simulator → Usage Aggregation → Billing over real REST) shipped first; Phase 2 replaced those REST calls with real Kafka events through a real Confluent Schema Registry; Phase 3 added a real Account/Customer Service and re-keyed usage/billing from `MeterId` to `AccountId`, plus a real Node.js/TypeScript Notification Service delivering real webhook POSTs — this repo's first polyglot service. The full five-service pipeline is verified live end-to-end, including a real webhook actually received. See [Account/Customer Service](./⭐-Account-Customer-Service), [Meter Simulator](./⭐-Meter-Simulator), [Usage Aggregation](./⭐-Usage-Aggregation), [Billing](./⭐-Billing), and [Notification Service](./⭐-Notification-Service). See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
+**Status: Phases 1, 2, and 3 all complete, plus two features shipped ahead of Phase 4.** Phase 1's core loop (Meter Simulator → Usage Aggregation → Billing over real REST) shipped first; Phase 2 replaced those REST calls with real Kafka events through a real Confluent Schema Registry; Phase 3 added a real Account/Customer Service and re-keyed usage/billing from `MeterId` to `AccountId`, plus a real Node.js/TypeScript Notification Service delivering real webhook POSTs — this repo's first polyglot service. Since then, Usage Aggregation gained a real Green Button/NAESB ESPI usage-data export over HTTP, and Billing gained a real Stripe test-mode payment integration closing the loop from usage to billing to actual payment collection. The full five-service pipeline is verified live end-to-end, including a real webhook actually received and a real Stripe payment collected. See [Account/Customer Service](./⭐-Account-Customer-Service), [Meter Simulator](./⭐-Meter-Simulator), [Usage Aggregation](./⭐-Usage-Aggregation), [Billing](./⭐-Billing), and [Notification Service](./⭐-Notification-Service). See [`todo.md`](https://github.com/Terrence721/GridPulse/blob/main/todo.md) for the phase-by-phase log.
 
 ## Foundation
 
@@ -15,8 +15,8 @@ This wiki is a set of short pointers, not a duplicate of the real documentation 
 
 - [Account/Customer Service](./⭐-Account-Customer-Service) — REST CRUD + seeding, verified live end-to-end
 - [Meter Simulator](./⭐-Meter-Simulator) — publishes to Kafka, verified live end-to-end
-- [Usage Aggregation](./⭐-Usage-Aggregation) — consumes + publishes via Kafka, verified live end-to-end
-- [Billing](./⭐-Billing) — consumes via Kafka, verified live end-to-end as part of the full pipeline
+- [Usage Aggregation](./⭐-Usage-Aggregation) — consumes + publishes via Kafka, exports real Green Button/NAESB ESPI usage data over HTTP, verified live end-to-end
+- [Billing](./⭐-Billing) — consumes via Kafka, collects real Stripe test-mode payments over HTTP, verified live end-to-end as part of the full pipeline
 - [Notification Service](./⭐-Notification-Service) — consumes via Kafka, delivers real webhooks, verified live end-to-end
 
 ## Elsewhere
