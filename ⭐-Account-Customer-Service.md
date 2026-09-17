@@ -3,8 +3,8 @@ A small REST CRUD service owning accounts and their meter registrations — the 
 ## Composition
 
 - `Account` — `Id` (Guid), `ContactWebhookUrl` (where Notification Service delivers this account's invoice webhooks)
-- `Meter` — `MeterId` (string), `AccountId` (Guid FK → `Account.Id`, cascade delete) — a real foreign key, a genuinely separate bounded context from Usage Aggregation/Billing (its own `accountsdb`, not a shared database)
-- `AccountSeeder` — idempotently registers one account per configured meter at startup, using a local copy of `CityBlockMeterIdFactory` (matching this project's no-shared-project-reference convention — the same computation Meter Simulator already has, hand-duplicated rather than pulled from a shared library project)
+- `Meter` — `MeterId` (string), `AccountId` (Guid FK → `Account.Id`, cascade delete), `StreetName` (string), `StreetNumber` (int) — a real foreign key, a genuinely separate bounded context from Usage Aggregation/Billing (its own `accountsdb`, not a shared database)
+- `AccountSeeder` — idempotently registers one account per configured meter at startup, using `CityBlockMeterIdFactory` from the shared `GridPulse.Shared` library (extracted from this project's and Meter Simulator's originally-duplicated copies once that duplication turned out to have no compensating safety net — see [`docs/architecture.md`](https://github.com/Terrence721/GridPulse/blob/main/docs/architecture.md))
 - `AccountSeedOptions` — `StreetName`/`StartingAddress`/`BuildingsPerSide` (the same site parameters Meter Simulator receives) plus `NotificationWebhookUrl`, shared across every seeded account for live verification — all fail-fast validated, same discipline as Meter Simulator's config
 - REST endpoints: full CRUD on `/accounts`, create/read/delete on `/meters` (registration doesn't need an update operation)
 
@@ -26,4 +26,4 @@ Seeded accounts/meters confirmed directly in Postgres matching Meter Simulator's
 
 ## Tested
 
-7 xUnit tests: `CityBlockMeterIdFactory` (correct count, consecutive addressing, uniqueness — mirroring Meter Simulator's own test suite for the same logic) and `AccountSeeder` (creates one account+meter per configured meter, sets `ContactWebhookUrl` from options, idempotent on a second call, every meter maps to a real account).
+4 xUnit tests: `AccountSeeder` (creates one account+meter per configured meter, sets `ContactWebhookUrl` from options, idempotent on a second call, every meter maps to a real account). `CityBlockMeterIdFactory`'s own tests moved to `Shared.Tests` when it was extracted into `GridPulse.Shared`.
